@@ -193,8 +193,20 @@ export function Sidebar({
   const pathname = usePathname();
   const { hasPermission, role } = usePermissions();
 
-  // Đang đứng trong workspace công ty? URL dạng /{slug} — segment đầu không
-  // trùng route tĩnh nào → là slug công ty (VD /apec-global).
+  // Đang đứng trong ngữ cảnh công ty? Hai nguồn, gộp lại:
+  // 1. URL dạng /{slug} — segment đầu không trùng route tĩnh nào → trang
+  //    workspace của công ty (VD /apec-global)
+  // 2. Cookie selected_company — do workspace đặt khi chọn công ty (server
+  //    action selectCompany, cùng nguồn với CompanyBanner); cookie còn hiệu
+  //    lực khi bấm sang các trang nghiệp vụ /video, /schedules... nên sidebar
+  //    giữ nguyên bộ menu công ty thay vì nhảy về menu admin
+  const cookieCompany =
+    typeof document !== "undefined"
+      ? (document.cookie || "")
+          .split("; ")
+          .find((c) => c.startsWith("selected_company="))
+          ?.split("=")[1] || ""
+      : "";
   const firstSegment = pathname.split("/")[1] || "";
   const STATIC_SEGMENTS = new Set([
     "dashboard",
@@ -217,7 +229,8 @@ export function Sidebar({
     "login",
   ]);
   const inCompanyContext =
-    firstSegment !== "" && !STATIC_SEGMENTS.has(firstSegment);
+    (firstSegment !== "" && !STATIC_SEGMENTS.has(firstSegment)) ||
+    !!cookieCompany;
   const { user, fetchUser } = useUser();
 
   useEffect(() => {
